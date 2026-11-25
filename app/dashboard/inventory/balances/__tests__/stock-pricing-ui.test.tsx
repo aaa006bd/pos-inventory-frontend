@@ -4,7 +4,7 @@ import StockBalancesPage from '../page';
 import { getStockBalances } from '@/lib/stock-balances';
 import { getPurchaseCatalog } from '@/lib/purchases';
 
-jest.mock('@/lib/auth-context', () => ({ useAuth: () => ({ token: 'test-token' }) }));
+jest.mock('@/lib/auth-context', () => ({ useAuth: () => ({ token: 'test-token', access: { permissions: ['stock.read', 'costs.view'] } }) }));
 jest.mock('@/lib/stock-balances', () => ({ getStockBalances: jest.fn() }));
 jest.mock('@/lib/purchases', () => ({ getPurchaseCatalog: jest.fn(), formatAmount: (value: number) => Number(value).toFixed(2) }));
 

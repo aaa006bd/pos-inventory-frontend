@@ -29,7 +29,8 @@ function ModalPortal({ children }: { children: React.ReactNode }) {
 }
 
 export default function CategoriesPage() {
-  const { token, loading: authLoading } = useAuth();
+  const { token, loading: authLoading, access } = useAuth();
+  const canManageCatalog = !!access?.permissions.includes('catalog.manage');
   const router = useRouter();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -314,7 +315,7 @@ export default function CategoriesPage() {
             </span>
             Categories
           </div>
-          <button
+          {canManageCatalog && <button
             onClick={openCreateModal}
             className="flex items-center gap-2 rounded-2xl bg-slate-950 dark:bg-slate-100 px-5 py-2.5 text-sm font-semibold text-white dark:text-slate-900 transition hover:bg-slate-800 dark:hover:bg-white"
           >
@@ -322,7 +323,7 @@ export default function CategoriesPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
             Add Category
-          </button>
+          </button>}
         </div>
 
         {/* Category cards */}
@@ -353,7 +354,7 @@ export default function CategoriesPage() {
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  {canManageCatalog && <div className="flex items-center gap-2 shrink-0">
                     <button
                       onClick={() => openEditModal(cat)}
                       className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white/70 dark:bg-slate-700/50 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 transition hover:bg-white dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-500"
@@ -381,7 +382,7 @@ export default function CategoriesPage() {
                       </svg>
                       Delete
                     </button>
-                  </div>
+                  </div>}
                 </div>
 
                 {cat.attributes?.length > 0 ? (
@@ -418,22 +419,22 @@ export default function CategoriesPage() {
                                 {options.length > 0 && (
                                   <span className="hidden sm:block text-[10px] text-slate-400 dark:text-slate-500 max-w-22.5 truncate">{options.join(' · ')}</span>
                                 )}
-                                <button
+                                {canManageCatalog && <button
                                   onClick={() => openEditAttrModal(cat, attr)}
                                   className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center h-5 w-5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                                 >
                                   <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                   </svg>
-                                </button>
-                                <button
+                                </button>}
+                                {canManageCatalog && <button
                                   onClick={() => { setDeleteAttrError(''); setDeletingAttr({ attr, categoryId: cat.id }); }}
                                   className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center h-5 w-5 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/40 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"
                                 >
                                   <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                   </svg>
-                                </button>
+                                </button>}
                               </div>
                             </div>
                           </div>

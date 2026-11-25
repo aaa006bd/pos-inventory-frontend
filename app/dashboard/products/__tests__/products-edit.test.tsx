@@ -6,7 +6,7 @@ import { getPurchaseCatalog } from '@/lib/purchases';
 import NumberInputWheelGuard from '@/app/components/NumberInputWheelGuard';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ replace: jest.fn() }) }));
-jest.mock('@/lib/auth-context', () => ({ useAuth: () => ({ token: 'test-token', loading: false }) }));
+jest.mock('@/lib/auth-context', () => ({ useAuth: () => ({ token: 'test-token', loading: false, access: { permissions: ['catalog.read', 'catalog.manage'] } }) }));
 jest.mock('@/lib/purchases', () => ({ getPurchaseCatalog: jest.fn() }));
 jest.mock('@/lib/api', () => ({
   realApi: {

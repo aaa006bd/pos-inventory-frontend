@@ -7,7 +7,7 @@ const replace = jest.fn();
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 jest.mock('@/lib/auth-context', () => ({
-  useAuth: () => ({ token: 'test-token', loading: false }),
+  useAuth: () => ({ token: 'test-token', loading: false, access: { permissions: ['catalog.read', 'catalog.manage'] } }),
 }));
 jest.mock('@/lib/api', () => ({
   realApi: {
