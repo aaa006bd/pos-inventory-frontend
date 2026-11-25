@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { useTheme } from '@/lib/theme-context';
 import { dashboardPageTitle } from '@/lib/dashboard-title';
+import { hasAnyPermission, routePermissions, type AccessMe } from '@/lib/access';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: 'home' },
@@ -19,6 +20,7 @@ const navItems = [
   { href: '/dashboard/inventory/daily-stock', label: 'Daily Stock', icon: 'stock' },
   { href: '/dashboard/inventory/barcode', label: 'Barcode', icon: 'barcode' },
   { href: '/dashboard/finance', label: 'Finance', icon: 'finance' },
+  { href: '/dashboard/access', label: 'Access Management', icon: 'folder' },
 ];
 
 const salesItems = [
@@ -127,6 +129,7 @@ function ThemeToggle({ theme, onToggle }: { theme: string; onToggle: () => void 
 
 function SidebarContent({
   pathname,
+  access,
   userEmail,
   userLabel,
   userInitial,
@@ -134,12 +137,17 @@ function SidebarContent({
   onLogout,
 }: {
   pathname: string;
+  access: AccessMe;
   userEmail: string;
   userLabel: string;
   userInitial: string;
   onNavClick?: () => void;
   onLogout: () => void;
 }) {
+  const canOpen = (href: string) => hasAnyPermission(access, ...routePermissions(href)) || routePermissions(href).length === 0;
+  const visibleSales = salesItems.filter(item => canOpen(item.href));
+  const visiblePurchasing = purchasingItems.filter(item => canOpen(item.href));
+  const visibleProduction = productionItems.filter(item => canOpen(item.href));
   return (
     <>
       {/* Brand */}
@@ -160,11 +168,11 @@ function SidebarContent({
             const isActive = isItemActive(pathname, item.href);
             return (
               <li key={item.href}>
-                {item.href === '/dashboard/categories' && (
+                {item.href === '/dashboard/categories' && visibleSales.length > 0 && (
                   <details open className="mb-2 rounded-xl border border-slate-200/70 dark:border-slate-700">
                     <summary className="cursor-pointer px-3 py-3 text-sm font-semibold text-slate-800 dark:text-slate-200">Sales</summary>
                     <ul className="space-y-1 px-2 pb-2">
-                      {salesItems.map((salesItem) => {
+                      {visibleSales.map((salesItem) => {
                         const active = isItemActive(pathname, salesItem.href);
                         return <li key={salesItem.href}><Link href={salesItem.href} onClick={onNavClick} aria-current={active ? 'page' : undefined}
                           className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${active ? 'bg-slate-950 text-white dark:bg-slate-700' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700/50'}`}>
@@ -174,11 +182,11 @@ function SidebarContent({
                     </ul>
                   </details>
                 )}
-                {item.href === '/dashboard/inventory/list' && (
+                {item.href === '/dashboard/inventory/list' && visiblePurchasing.length > 0 && (
                   <details open className="mb-2 rounded-xl border border-slate-200/70 dark:border-slate-700">
                     <summary className="cursor-pointer px-3 py-3 text-sm font-semibold text-slate-800 dark:text-slate-200">Purchasing</summary>
                     <ul className="space-y-1 px-2 pb-2">
-                      {purchasingItems.map((purchaseItem) => {
+                      {visiblePurchasing.map((purchaseItem) => {
                         const active = isItemActive(pathname, purchaseItem.href);
                         return (
                           <li key={purchaseItem.href}>
@@ -193,13 +201,13 @@ function SidebarContent({
                     </ul>
                   </details>
                 )}
-                {item.href === '/dashboard/inventory/adjust' && (
+                {item.href === '/dashboard/inventory/adjust' && visibleProduction.length > 0 && (
                   <details open className="mb-2 rounded-xl border border-slate-200/70 dark:border-slate-700">
                     <summary className="cursor-pointer px-3 py-3 text-sm font-semibold text-slate-800 dark:text-slate-200">Production</summary>
-                    <ul className="space-y-1 px-2 pb-2">{productionItems.map(productionItem => { const active = isItemActive(pathname, productionItem.href); return <li key={productionItem.href}><Link href={productionItem.href} onClick={onNavClick} aria-current={active ? 'page' : undefined} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${active ? 'bg-slate-950 text-white dark:bg-slate-700' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700/50'}`}><span className="shrink-0">{icons[productionItem.icon]}</span>{productionItem.label}</Link></li>; })}</ul>
+                    <ul className="space-y-1 px-2 pb-2">{visibleProduction.map(productionItem => { const active = isItemActive(pathname, productionItem.href); return <li key={productionItem.href}><Link href={productionItem.href} onClick={onNavClick} aria-current={active ? 'page' : undefined} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${active ? 'bg-slate-950 text-white dark:bg-slate-700' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700/50'}`}><span className="shrink-0">{icons[productionItem.icon]}</span>{productionItem.label}</Link></li>; })}</ul>
                   </details>
                 )}
-                <Link
+                {canOpen(item.href) && <Link
                   href={item.href}
                   onClick={onNavClick}
                   className={`group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
@@ -217,7 +225,7 @@ function SidebarContent({
                   </span>
                   <span className="truncate">{item.label}</span>
                   {isActive && <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-sky-300" />}
-                </Link>
+                </Link>}
               </li>
             );
           })}
@@ -251,7 +259,7 @@ function SidebarContent({
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '/dashboard';
-  const { token, user, loading, logout } = useAuth();
+  const { token, user, loading, access, accessError, refreshAccess, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -280,15 +288,19 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     );
   }
 
+  if (!token) return null;
+  if (accessError || !access) return <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6"><div className="rounded-2xl bg-white p-8 text-center shadow"><h1 className="text-xl font-semibold">Unable to load your access</h1><p className="mt-2 text-sm text-slate-600">{accessError || 'Please try again.'}</p><button className="mt-4 rounded-xl bg-slate-950 px-5 py-2 text-sm text-white" onClick={() => void refreshAccess()}>Try again</button></div></main>;
+
+  const requiredPermissions = routePermissions(pathname);
+  const allowed = requiredPermissions.length === 0 || hasAnyPermission(access, ...requiredPermissions);
+
   const section = [...navItems, ...salesItems, ...purchasingItems, ...productionItems]
     .filter(item => isItemActive(pathname, item.href))
     .sort((a, b) => b.href.length - a.href.length)[0];
   const pageTitle = dashboardPageTitle(pathname, section?.label);
   const activeItem = navItems.find((item) => isItemActive(pathname, item.href)) ?? navItems[0];
   const userEmail = user?.email ?? 'Signed-in user';
-  const userLabel = user?.role
-    ? user.role.replace(/_/g, ' ').replace(/\b\w/g, (character) => character.toUpperCase())
-    : 'Workspace User';
+  const userLabel = access.role.name || user?.role || 'Workspace User';
   const userInitial = userEmail.charAt(0).toUpperCase();
 
   return (
@@ -298,6 +310,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       <aside className="fixed inset-y-4 left-4 z-30 hidden w-56 flex-col overflow-hidden rounded-[28px] border border-white/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/80 shadow-[0_30px_80px_-36px_rgba(15,23,42,0.38)] backdrop-blur lg:flex">
         <SidebarContent
           pathname={pathname}
+          access={access}
           userEmail={userEmail}
           userLabel={userLabel}
           userInitial={userInitial}
@@ -331,6 +344,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
         <SidebarContent
           pathname={pathname}
+          access={access}
           userEmail={userEmail}
           userLabel={userLabel}
           userInitial={userInitial}
@@ -395,7 +409,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <main className="px-3 pb-3 pt-3 lg:px-6 lg:pb-6">
           <div className="mx-auto max-w-full">
             <div className="rounded-[28px] border border-white/70 dark:border-slate-700/70 bg-white/35 dark:bg-slate-900/35 p-1 shadow-[0_20px_55px_-42px_rgba(15,23,42,0.35)] backdrop-blur">
-              {children}
+          {allowed ? children : <section className="mx-auto max-w-xl rounded-3xl bg-white p-8 text-center shadow-sm dark:bg-slate-800"><h1 className="text-xl font-semibold">Access denied</h1><p className="mt-2 text-sm text-slate-500">Your current role cannot open this page.</p><Link href="/dashboard" className="mt-5 inline-block rounded-xl bg-slate-950 px-5 py-2 text-sm text-white">Back to dashboard</Link></section>}
             </div>
           </div>
         </main>
