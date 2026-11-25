@@ -5,7 +5,7 @@ import { customerPaymentsApi, type CustomerPayment } from '@/lib/customer-paymen
 import PaymentsWorkspace from '../_components/payments-workspace';
 import PaymentDetail from '../_components/payment-detail';
 
-jest.mock('@/lib/auth-context', () => ({ useAuth: () => ({ token: 'test-token', user: { id: 2, role: 'admin' } }) }));
+jest.mock('@/lib/auth-context', () => ({ useAuth: () => ({ token: 'test-token', user: { id: 2, role: 'admin' }, access: { permissions: ['payments.read', 'payments.receive', 'payments.allocate', 'payments.reverse'] } }) }));
 const payment: CustomerPayment = { id: 8, customerId: 17, amount: 100, availableAmount: 100, allocatedAmount: 0, paymentMethod: 'CASH', paymentDate: '2026-09-14', reference: 'RCPT-1', notes: null, createdAt: '2026-09-14T00:00:00Z', receiptUrl: '/payments/8/receipt', allocations: [] };
 const customer = { id: 17, name: 'City Traders', phone: '123' };
 

@@ -4,7 +4,7 @@ import { inventoryReturnsApi } from '@/lib/inventory-returns';
 import { salesOrdersApi, type SaleRecord } from '@/lib/sales-orders';
 import CustomerReturn from '../_components/customer-return';
 
-jest.mock('@/lib/auth-context', () => ({ useAuth: () => ({ token: 'test' }) }));
+jest.mock('@/lib/auth-context', () => ({ useAuth: () => ({ token: 'test', access: { permissions: ['sales.return'] } }) }));
 const sale = { id: 81, saleNumber: 'SALE-81', paymentMethod: 'CREDIT', lines: [{ id: 61, quantity: 2.5, returnedQuantity: 0.5, baseUnit: 'kg', barcode: null, product: { name: 'Rice', trackingMode: 'QUANTITY', baseUnit: 'kg', quantityPrecision: 3 } }] } as SaleRecord;
 beforeEach(() => { sessionStorage.clear(); jest.spyOn(salesOrdersApi, 'sale').mockResolvedValue(sale); });
 afterEach(() => jest.restoreAllMocks());

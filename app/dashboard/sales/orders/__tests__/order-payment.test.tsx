@@ -4,7 +4,7 @@ import { customerPaymentsApi, type CustomerPayment } from '@/lib/customer-paymen
 import type { SalesOrder, SaleRecord } from '@/lib/sales-orders';
 import OrderPayment from '../_components/order-payment';
 
-jest.mock('@/lib/auth-context', () => ({ useAuth: () => ({ token: 'test', user: { id: 2, role: 'admin' } }) }));
+jest.mock('@/lib/auth-context', () => ({ useAuth: () => ({ token: 'test', user: { id: 2, role: 'admin' }, access: { permissions: ['payments.receive', 'payments.read'] } }) }));
 const order = { id: 25, customerId: 17, orderNumber: 'SO-25', customer: { name: 'City Traders' } } as SalesOrder;
 const payment = { id: 8, salesOrderId: 25, customerId: 17, amount: 80, allocations: [], paymentDate: '2026-09-18' } as unknown as CustomerPayment;
 beforeEach(() => {
