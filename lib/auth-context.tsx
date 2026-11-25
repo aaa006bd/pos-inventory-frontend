@@ -2,11 +2,16 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { AUTH_UNAUTHORIZED_EVENT, type User } from './api';
+import { api } from './api';
+import type { AccessMe } from './access';
 
 interface AuthContextType {
   token: string | null;
   user: User | null;
   loading: boolean;
+  access: AccessMe | null;
+  accessError: string | null;
+  refreshAccess: () => Promise<void>;
   login: (token: string, user: User | null) => void;
   signup: (token: string, user: User | null) => void;
   logout: () => void;
@@ -34,14 +39,54 @@ function getStoredUser(): User | null {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(getStoredToken);
-  const [user, setUser] = useState<User | null>(getStoredUser);
+  // The server and the browser must render the same initial auth state.
+  // Restore browser storage only after hydration.
+  const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [access, setAccess] = useState<AccessMe | null>(null);
+  const [accessError, setAccessError] = useState<string | null>(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 100);
-    return () => clearTimeout(timer);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      const storedToken = getStoredToken();
+      if (storedToken) {
+        setUser(getStoredUser());
+        setToken(storedToken);
+      } else {
+        setLoading(false);
+      }
+    });
+    return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!token) return;
+    api.get<AccessMe>('/access/me').then(current => {
+      if (active) {
+        setAccess(current);
+        setUser({ id: current.user.id, email: current.user.email, role: current.role.name });
+      }
+    }).catch(error => {
+      if (active) setAccessError(error instanceof Error ? error.message : 'Unable to load access.');
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [token]);
+
+  const refreshAccess = async () => {
+    if (!token) return;
+    setAccessError(null);
+    try {
+      const current = await api.get<AccessMe>('/access/me');
+      setAccess(current);
+    } catch (error) {
+      setAccess(null);
+      setAccessError(error instanceof Error ? error.message : 'Unable to load access.');
+    }
+  };
 
   const setSession = (newToken: string, newUser: User | null) => {
     localStorage.setItem('token', newToken);
@@ -49,6 +94,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     else localStorage.removeItem('user');
     setToken(newToken);
     setUser(newUser);
+    setAccess(null);
+    setAccessError(null);
+    setLoading(true);
   };
 
   const login = (newToken: string, newUser: User | null) => setSession(newToken, newUser);
@@ -59,6 +107,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('user');
     setToken(null);
     setUser(null);
+    setAccess(null);
+    setAccessError(null);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -67,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   return (
-    <AuthContext.Provider value={{ token, user, loading, login, signup, logout }}>
+    <AuthContext.Provider value={{ token, user, loading, access, accessError, refreshAccess, login, signup, logout }}>
       {children}
     </AuthContext.Provider>
   );
