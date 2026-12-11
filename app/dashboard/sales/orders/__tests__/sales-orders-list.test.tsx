@@ -4,7 +4,7 @@ import SalesOrdersPage from '../page';
 import { salesOrdersApi, type SalesOrderList } from '@/lib/sales-orders';
 import { api } from '@/lib/api';
 
-jest.mock('@/lib/auth-context', () => ({ useAuth: () => ({ token: 'test-token' }) }));
+jest.mock('@/lib/auth-context', () => ({ useAuth: () => ({ token: 'test-token', access: { permissions: ['orders.create', 'orders.read.all'] } }) }));
 
 const list: SalesOrderList = {
   items: [{ id: 25, tenantId: 3, orderNumber: 'SO-TEST-25', customerId: 17,

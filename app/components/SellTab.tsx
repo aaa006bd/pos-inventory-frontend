@@ -7,6 +7,8 @@ import { getPurchaseCatalog } from '@/lib/purchases';
 import { formatQuantity, validProductQuantity } from '@/lib/product-quantity';
 import { useDurableInventoryMutation } from './useDurableInventoryMutation';
 import { checkoutQuantitySummary } from '@/lib/checkout-summary';
+import { useAuth } from '@/lib/auth-context';
+import { discountWithinLimits } from '@/lib/access';
 
 type CartLine =
   | { key: string; kind: 'SERIALIZED'; item: InventoryItemWithProduct; product: Product; quantity: 1; salePrice: string; discountAmount: string; notes: string }
@@ -18,6 +20,7 @@ const inputClass = 'w-full rounded-2xl border border-slate-200 bg-slate-50/70 px
 const compactInputClass = 'w-full min-w-20 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs text-slate-900 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100 dark:border-slate-600 dark:bg-slate-700/50 dark:text-slate-100 dark:focus:border-sky-500 dark:focus:bg-slate-700 dark:focus:ring-sky-900/50';
 
 export default function SellTab({ showMessage }: { showMessage: (type: 'success' | 'error', text: string) => void }) {
+  const { access } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -82,12 +85,14 @@ export default function SellTab({ showMessage }: { showMessage: (type: 'success'
   };
   const checkout = () => {
     if (!cart.length) return;
+    if (!access) { showMessage('error', 'Your access is still loading. Please try again.'); return; }
     if (paymentMethod === 'CREDIT' && !customerId) { showMessage('error', 'Select a customer for a credit sale.'); return; }
     for (const line of cart) {
       const tracking = { trackingMode: line.kind, baseUnit: line.product.baseUnit ?? 'piece', quantityPrecision: line.product.quantityPrecision ?? 0 };
       const gross = Number(line.salePrice) * Number(line.quantity);
       if (!validProductQuantity(line.quantity, tracking) || !Number.isFinite(Number(line.salePrice)) || Number(line.salePrice) < 0 || !Number.isFinite(Number(line.discountAmount || 0)) || Number(line.discountAmount || 0) < 0 || Number(line.discountAmount || 0) > gross) { showMessage('error', `Check quantity, price, and line discount for ${line.product.name}.`); return; }
     }
+    if (!discountWithinLimits(access, totals.gross, totals.discount)) { showMessage('error', `Discount exceeds your limits (${access.discountLimits.maximumPercentage}% and ৳${access.discountLimits.maximumAmount.toFixed(2)} per sale).`); return; }
     operation.run({ paymentMethod, ...(customerId ? { customerId: Number(customerId) } : {}), items: cart.map(line => line.kind === 'SERIALIZED' ? { barcode: line.item.barcode, salePrice: Number(line.salePrice), discountAmount: Number(line.discountAmount || 0), notes: line.notes || undefined } : { productId: line.product.id, quantity: Number(line.quantity), salePrice: Number(line.salePrice), discountAmount: Number(line.discountAmount || 0), notes: line.notes || undefined }) });
   };
   const finish = () => { operation.reset(); setCart([]); try { localStorage.removeItem(CART_KEY); } catch {} };

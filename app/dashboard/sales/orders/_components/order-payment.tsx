@@ -12,8 +12,8 @@ import { useSalesResource } from './use-sales-resource';
 import { SalesError, salesButton, salesInput, salesSecondary } from './sales-ui';
 
 export default function OrderPayment({ order, outstanding, onRecorded, sales = [] }: { order: SalesOrder; outstanding?: number; onRecorded: () => void; sales?: SaleRecord[] }) {
-  const { user } = useAuth();
-  const canWrite = !user?.role || user.role.toLowerCase() === 'admin';
+  const { access } = useAuth();
+  const canWrite = !!access?.permissions.includes('payments.receive');
   const action = usePaymentAction(`order-payment:${order.id}`);
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState('');

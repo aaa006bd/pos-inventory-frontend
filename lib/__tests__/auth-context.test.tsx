@@ -1,5 +1,9 @@
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, waitFor } from '@testing-library/react';
+import { renderToString } from 'react-dom/server.node';
 import { AuthProvider, useAuth } from '../auth-context';
+import { api } from '../api';
+
+jest.mock('../api', () => ({ AUTH_UNAUTHORIZED_EVENT: 'auth:unauthorized', api: { get: jest.fn() } }));
 
 // Mock localStorage
 const localStorageMock = (() => {
@@ -25,7 +29,7 @@ Object.defineProperty(window, 'localStorage', {
 
 // Test component that uses useAuth hook
 function TestComponent() {
-  const { user, token, login, logout, signup } = useAuth();
+  const { user, token, access, login, logout, signup } = useAuth();
 
   return (
     <div>
@@ -33,6 +37,7 @@ function TestComponent() {
         {user ? `${user.id}-${user.email}` : 'no user'}
       </div>
       <div data-testid="token-info">{token || 'no token'}</div>
+      <div data-testid="access-info">{access?.role.name ?? 'no access'}</div>
       <button
         data-testid="login-btn"
         onClick={() =>
@@ -59,6 +64,15 @@ function TestComponent() {
 describe('AuthContext', () => {
   beforeEach(() => {
     localStorageMock.clear();
+    jest.mocked(api.get).mockImplementation(() => new Promise(() => {}));
+  });
+
+  it('loads effective permissions from the backend, not the stored role', async () => {
+    jest.mocked(api.get).mockResolvedValueOnce({ user: { id: 1, email: 'test@example.com' }, role: { name: 'Cashier' }, permissions: ['sales.checkout'] } as never);
+    render(<AuthProvider><TestComponent /></AuthProvider>);
+    act(() => screen.getByTestId('login-btn').click());
+    await waitFor(() => expect(screen.getByTestId('access-info')).toHaveTextContent('Cashier'));
+    expect(api.get).toHaveBeenCalledWith('/access/me');
   });
 
   it('should initialize with null user and token', () => {
@@ -70,6 +84,16 @@ describe('AuthContext', () => {
 
     expect(screen.getByTestId('user-info')).toHaveTextContent('no user');
     expect(screen.getByTestId('token-info')).toHaveTextContent('no token');
+  });
+
+  it('renders the same initial markup even when browser storage has a session', () => {
+    localStorageMock.setItem('token', 'persisted-token');
+    localStorageMock.setItem('user', JSON.stringify({ id: 3, email: 'persisted@example.com', role: 'admin' }));
+
+    const markup = renderToString(<AuthProvider><TestComponent /></AuthProvider>);
+    expect(markup).toContain('no token');
+    expect(markup).toContain('no user');
+    expect(markup).not.toContain('persisted-token');
   });
 
   it('should login user and store token', () => {
@@ -152,7 +176,7 @@ describe('AuthContext', () => {
     expect(screen.getByText('useAuth must be used within AuthProvider')).toBeInTheDocument();
   });
 
-  it('should persist user data across provider instances', () => {
+  it('should persist user data across provider instances', async () => {
     // Set initial data
     localStorageMock.setItem('token', 'persisted-token');
     localStorageMock.setItem('user', JSON.stringify({ id: 3, email: 'persisted@example.com', role: 'admin' }));
@@ -163,7 +187,9 @@ describe('AuthContext', () => {
       </AuthProvider>
     );
 
-    expect(screen.getByTestId('user-info')).toHaveTextContent('3-persisted@example.com');
-    expect(screen.getByTestId('token-info')).toHaveTextContent('persisted-token');
+    await waitFor(() => {
+      expect(screen.getByTestId('user-info')).toHaveTextContent('3-persisted@example.com');
+      expect(screen.getByTestId('token-info')).toHaveTextContent('persisted-token');
+    });
   });
 });

@@ -3,13 +3,19 @@
 import { useEffect, useState } from 'react';
 import { realApi } from '@/lib/api';
 import { Category, Product } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
 
 export default function DashboardHome() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
+  const { access } = useAuth();
+  const canReadCatalog = !!access?.permissions.some(permission => permission === 'catalog.read' || permission === 'catalog.manage');
+  const [storedCategories, setCategories] = useState<Category[]>([]);
+  const [storedProducts, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const categories = canReadCatalog ? storedCategories : [];
+  const products = canReadCatalog ? storedProducts : [];
 
   useEffect(() => {
+    if (!canReadCatalog) return;
     Promise.all([
       realApi.getCategories(),
       realApi.getProducts(),
@@ -25,9 +31,9 @@ export default function DashboardHome() {
       })
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, []);
+  }, [canReadCatalog]);
 
-  if (loading) {
+  if (canReadCatalog && loading) {
     return (
       <div className="flex items-center justify-center min-h-100">
         <svg className="animate-spin h-8 w-8 text-sky-500" viewBox="0 0 24 24">

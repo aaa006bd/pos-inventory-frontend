@@ -13,6 +13,7 @@ import { useSalesResource } from '../../../sales/orders/_components/use-sales-re
 import { SalesError } from '../../../sales/orders/_components/sales-ui';
 import { InventoryBadge, InventoryCountBadge, InventoryRefreshButton, inventoryButton as button, inventoryCard as card, inventoryPage, inventoryStatCard } from '@/app/components/InventoryTheme';
 import { StatusBadge } from '@/app/components/InventoryListTab';
+import { useAuth } from '@/lib/auth-context';
 
 const sourceBadges: Partial<Record<keyof typeof movementTypes, { label: string; color: string }>> = {
   PURCHASE_RECEIPT: { label: 'Purchase receipt', color: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200' },
@@ -26,6 +27,8 @@ function StockSourceBadge({ type }: { type: keyof typeof movementTypes }) {
 }
 
 export default function StockProductDetail({ productId }: { productId: number }) {
+  const { access } = useAuth();
+  const canViewCost = !!access?.permissions.includes('costs.view');
   const loadProduct = useCallback(() => realApi.getProduct(productId), [productId]);
   const loadBalance = useCallback(() => getStockBalances(1, productId), [productId]);
   const loadUnits = useCallback(() => realApi.getInventory({ productId, page: 1, limit: 20 }), [productId]);
@@ -39,7 +42,7 @@ export default function StockProductDetail({ productId }: { productId: number })
   const trackingMode = product.data?.trackingMode ?? 'SERIALIZED';
   const sellingPrice = currentSellingPrice(product.data);
   const balanceRow = balance.data?.items.find(row => row.productId === productId);
-  const averageCost = balanceRow ? averageStockCost(balanceRow) : null;
+  const averageCost = canViewCost && balanceRow ? averageStockCost(balanceRow) : null;
 
   return <div className={inventoryPage}>
     <div className="mx-auto max-w-6xl space-y-5">
@@ -49,8 +52,8 @@ export default function StockProductDetail({ productId }: { productId: number })
         <div><h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{product.data.name}</h1><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{product.data.sku} · {trackingMode === 'QUANTITY' ? 'Quantity-tracked stock' : 'Serialized units'}</p></div>
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Product stock summary">
           <div className={inventoryStatCard}><div className="mb-2 h-0.5 w-8 bg-linear-to-r from-emerald-500 to-sky-500" /><p className="text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{balance.loading ? '…' : balanceRow ? formatQuantity(balanceRow.quantity, balanceRow.baseUnit) : '—'}</p><p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">Available</p></div>
-          <div className={inventoryStatCard}><div className="mb-2 h-0.5 w-8 bg-linear-to-r from-sky-500 to-blue-600" /><p className="text-2xl font-semibold tabular-nums text-sky-700 dark:text-sky-300">{balance.loading ? '…' : averageCost === null ? '—' : `৳${formatAmount(averageCost)} / ${balanceRow?.baseUnit}`}</p><p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">Avg stock cost</p></div>
-          <div className={inventoryStatCard}><div className="mb-2 h-0.5 w-8 bg-linear-to-r from-amber-400 to-orange-400" /><p className="text-2xl font-semibold tabular-nums text-amber-700 dark:text-amber-300">{balance.loading ? '…' : balanceRow ? balanceRow.stockValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'}</p><p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">Stock value</p></div>
+          {canViewCost && <div className={inventoryStatCard}><div className="mb-2 h-0.5 w-8 bg-linear-to-r from-sky-500 to-blue-600" /><p className="text-2xl font-semibold tabular-nums text-sky-700 dark:text-sky-300">{balance.loading ? '…' : averageCost === null ? '—' : `৳${formatAmount(averageCost)} / ${balanceRow?.baseUnit}`}</p><p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">Avg stock cost</p></div>}
+          {canViewCost && <div className={inventoryStatCard}><div className="mb-2 h-0.5 w-8 bg-linear-to-r from-amber-400 to-orange-400" /><p className="text-2xl font-semibold tabular-nums text-amber-700 dark:text-amber-300">{balance.loading ? '…' : balanceRow && Number.isFinite(balanceRow.stockValue) ? balanceRow.stockValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'}</p><p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">Stock value</p></div>}
           <div className={inventoryStatCard}><div className="mb-2 h-0.5 w-8 bg-linear-to-r from-sky-500 to-orange-400" /><p className="text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">{sellingPrice === null ? '—' : `৳${formatAmount(sellingPrice)} / ${product.data.baseUnit ?? 'piece'}`}</p><p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">Current selling price</p></div>
         </section>
         {balance.error && <SalesError message={balance.error} retry={balance.reload} />}

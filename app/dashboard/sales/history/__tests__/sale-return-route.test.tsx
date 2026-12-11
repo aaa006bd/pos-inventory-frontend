@@ -6,6 +6,7 @@ import CustomerReturn from '@/app/dashboard/sales/orders/_components/customer-re
 import { useSalesResource } from '@/app/dashboard/sales/orders/_components/use-sales-resource';
 
 jest.mock('@/app/dashboard/sales/orders/_components/use-sales-resource', () => ({ useSalesResource: jest.fn() }));
+jest.mock('@/lib/auth-context', () => ({ useAuth: () => ({ access: { permissions: ['sales.return'] } }) }));
 jest.mock('@/app/dashboard/sales/orders/_components/sales-print-button', () => ({ __esModule: true, default: () => null }));
 
 it('opens the original sale by default', async () => {

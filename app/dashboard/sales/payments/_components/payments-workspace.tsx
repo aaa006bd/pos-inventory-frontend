@@ -31,9 +31,8 @@ export default function PaymentsWorkspace({ customerId, orderId, saleId }: { cus
 }
 
 function CustomerHistory({ customer, target }: { customer: Customer; target: string }) {
-  const { user } = useAuth();
-  // Some login responses contain only a token; the backend still enforces admin writes.
-  const canWrite = !user?.role || user.role.toLowerCase() === 'admin';
+  const { access } = useAuth();
+  const canWrite = !!access?.permissions.includes('payments.receive');
   const [page, setPage] = useState(1);
   const [receiving, setReceiving] = useState(false);
   const load = useCallback(() => customerPaymentsApi.list(customer.id, page), [customer.id, page]);

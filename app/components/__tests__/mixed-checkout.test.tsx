@@ -5,6 +5,7 @@ import { getPurchaseCatalog } from '@/lib/purchases';
 import SellTab from '../SellTab';
 
 jest.mock('@/lib/purchases', () => ({ getPurchaseCatalog: jest.fn() }));
+jest.mock('@/lib/auth-context', () => ({ useAuth: () => ({ access: { permissions: ['sales.checkout', 'sales.discount.override'], canOverrideDiscounts: true, discountLimits: { maximumPercentage: 0, maximumAmount: 0 } } }) }));
 const rice = { id: 42, name: 'Rice', basePrice: 65, active: true, trackingMode: 'QUANTITY', baseUnit: 'kg', quantityPrecision: 3 } as Product;
 const tiller = { id: 7, name: 'Tiller', basePrice: 100, active: true, trackingMode: 'SERIALIZED', baseUnit: 'piece', quantityPrecision: 0 } as Product;
 beforeEach(() => {

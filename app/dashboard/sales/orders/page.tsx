@@ -6,11 +6,13 @@ import { api } from '@/lib/api';
 import { salesOrdersApi, salesOrderStatuses, salesOrderStatusLabels, formatSalesAmount, formatSalesDate, type SalesOrderListQuery, type SalesOrderStatus } from '@/lib/sales-orders';
 import { useSalesResource } from './_components/use-sales-resource';
 import { SalesShell, SalesError, SalesLoading, SalesStatusBadge, salesButton, salesSecondary, salesInput, salesCard } from './_components/sales-ui';
+import { useAuth } from '@/lib/auth-context';
 
 type CustomerChoice = { id: number; name: string };
 const loadCustomers = () => api.get<CustomerChoice[]>('/customers');
 
 export default function SalesOrdersPage() {
+  const { access } = useAuth();
   const [query, setQuery] = useState<SalesOrderListQuery>({ page: 1, limit: 20 });
   const [search, setSearch] = useState('');
   const load = useCallback(() => salesOrdersApi.list(query), [query]);
@@ -22,7 +24,7 @@ export default function SalesOrdersPage() {
   };
   const invalidDates = Boolean(query.from && query.to && query.from > query.to);
 
-  return <SalesShell title="Sales Orders" description="Track dealer orders from draft through fulfillment and settlement." actions={<Link href="/dashboard/sales/orders/new" className={salesButton}>+ New Order</Link>}>
+  return <SalesShell title="Sales Orders" description="Track dealer orders from draft through fulfillment and settlement." actions={access?.permissions.includes('orders.create') ? <Link href="/dashboard/sales/orders/new" className={salesButton}>+ New Order</Link> : undefined}>
     <form onSubmit={applySearch} className={`${salesCard} grid gap-3 sm:grid-cols-2 lg:grid-cols-3`}>
       <label className="space-y-1 text-sm">Order number<input className={salesInput} value={search} onChange={event => setSearch(event.target.value)} placeholder="Search order number…" /></label>
       <label className="space-y-1 text-sm">Status<select className={salesInput} value={query.status ?? ''} onChange={event => setQuery(previous => ({ ...previous, page: 1, status: (event.target.value || undefined) as SalesOrderStatus | undefined }))}><option value="">All statuses</option>{salesOrderStatuses.map(status => <option key={status} value={status}>{salesOrderStatusLabels[status]}</option>)}</select></label>
